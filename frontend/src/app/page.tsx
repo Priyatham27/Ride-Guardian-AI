@@ -7,6 +7,7 @@ import {
   ChevronRight, Sun, Moon, LogOut, FileText
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { getApiUrl } from "@/lib/api";
 
 interface JourneySummary {
   id: string;
@@ -65,7 +66,7 @@ export default function Home() {
 
     async function fetchJourneys() {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+        const apiUrl = getApiUrl();
         const uid = localStorage.getItem("firebase_uid");
         const res = await fetch(`${apiUrl}/api/user/journeys?firebase_uid=${uid}`);
         if (res.ok) {

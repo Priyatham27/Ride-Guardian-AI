@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Play, ShieldCheck, Fuel, CloudSun, AlertTriangle, Info, Milestone } from "lucide-react";
 import Map from "@/components/Map";
+import { getApiUrl } from "@/lib/api";
 
 interface RouteAnalysis {
   journey_id: string;
@@ -42,7 +43,7 @@ export default function Report() {
   useEffect(() => {
     async function fetchReport() {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+        const apiUrl = getApiUrl();
         const res = await fetch(`${apiUrl}/api/journey/${journeyId}/risk`);
         if (!res.ok) {
           throw new Error("Report not found");
@@ -63,7 +64,7 @@ export default function Report() {
 
   const handleStartRide = async () => {
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+      const apiUrl = getApiUrl();
       const res = await fetch(`${apiUrl}/api/journey/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

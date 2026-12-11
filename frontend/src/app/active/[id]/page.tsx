@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ShieldAlert, AlertOctagon, HelpCircle, StopCircle, PlayCircle, ToggleLeft, ToggleRight, Sun, Moon } from "lucide-react";
 import Map from "@/components/Map";
 import CoPilotChat from "@/components/CoPilotChat";
+import { getApiUrl } from "@/lib/api";
 
 interface RoutePoint {
   lat: number;
@@ -67,7 +68,7 @@ export default function ActiveJourney() {
   useEffect(() => {
     async function loadJourney() {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+        const apiUrl = getApiUrl();
         const res = await fetch(`${apiUrl}/api/journey/${journeyId}/risk`);
         if (res.ok) {
           const data = await res.json();
@@ -153,7 +154,7 @@ export default function ActiveJourney() {
           }
 
           // PATCH GPS location coordinates to backend
-          const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+          const apiUrl = getApiUrl();
           fetch(`${apiUrl}/api/journey/${journeyId}/gps`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -176,7 +177,7 @@ export default function ActiveJourney() {
 
   const triggerSOS = useCallback(async () => {
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+      const apiUrl = getApiUrl();
       const res = await fetch(`${apiUrl}/api/emergency/trigger`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -228,7 +229,7 @@ export default function ActiveJourney() {
 
   const handleEndJourney = async () => {
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+      const apiUrl = getApiUrl();
       const res = await fetch(`${apiUrl}/api/journey/${journeyId}/end`, {
         method: "POST"
       });

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { updateProfile } from "@/lib/firebase";
+import { getApiUrl } from "@/lib/api";
 
 interface EmergencyContact {
   name: string;
@@ -40,7 +41,7 @@ type Section = "profile" | "bike" | "places" | "contacts";
 export default function OnboardingPage() {
   const router = useRouter();
   const { currentUser, refreshProfile } = useAuth();
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+  const apiUrl = getApiUrl();
 
   const [activeSection, setActiveSection] = useState<Section>("profile");
 

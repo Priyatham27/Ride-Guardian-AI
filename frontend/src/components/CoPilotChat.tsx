@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Send, User, Bot, AlertTriangle, ShieldAlert } from "lucide-react";
+import { getApiUrl } from "@/lib/api";
 
 interface Message {
   role: "user" | "assistant";
@@ -37,7 +38,7 @@ export default function CoPilotChat({
       try {
         const uid = localStorage.getItem("firebase_uid");
         if (!uid) return;
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+        const apiUrl = getApiUrl();
         const res = await fetch(`${apiUrl}/api/user/settings?firebase_uid=${uid}`);
         if (res.ok) {
           const data = await res.json();
@@ -96,7 +97,7 @@ export default function CoPilotChat({
     setMessages((prev) => [...prev, { role: "assistant", content: "", isStreaming: true }]);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+      const apiUrl = getApiUrl();
       const response = await fetch(`${apiUrl}/api/chat/message`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

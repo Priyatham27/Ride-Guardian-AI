@@ -3,7 +3,19 @@ import os
 import json
 from datetime import datetime
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "rideguardian.db")
+def _resolve_db_path() -> str:
+    env_path = os.getenv("SQLITE_DB_PATH")
+    if env_path:
+        return env_path
+    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+        return "/tmp/rideguardian.db"
+    local_dir = os.path.dirname(__file__)
+    if os.access(local_dir, os.W_OK):
+        return os.path.join(local_dir, "rideguardian.db")
+    return "/tmp/rideguardian.db"
+
+
+DB_PATH = _resolve_db_path()
 
 def get_db_connection():
     conn = sqlite3.connect(DB_PATH, timeout=10)

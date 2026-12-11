@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Award, Compass, Heart, AlertTriangle, ArrowRight, ShieldCheck } from "lucide-react";
+import { getApiUrl } from "@/lib/api";
 
 interface RideSummaryData {
   narrative: string;
@@ -24,7 +25,7 @@ export default function RideSummary() {
   useEffect(() => {
     async function loadSummary() {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+        const apiUrl = getApiUrl();
         const res = await fetch(`${apiUrl}/api/journey/${journeyId}/summary`);
         if (res.ok) {
           const data = await res.json();

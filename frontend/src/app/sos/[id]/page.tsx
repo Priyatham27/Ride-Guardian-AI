@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ShieldAlert, Phone, MapPin, CheckCircle, AlertTriangle, ChevronRight, UserMinus } from "lucide-react";
 import Map from "@/components/Map";
+import { getApiUrl } from "@/lib/api";
 
 interface IncidentStatus {
   journey_status: string;
@@ -43,7 +44,7 @@ export default function SOSScreen() {
   useEffect(() => {
     async function fetchStatus() {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+        const apiUrl = getApiUrl();
         const res = await fetch(`${apiUrl}/api/emergency/${journeyId}/status`);
         if (res.ok) {
           const data = await res.json();
@@ -77,7 +78,7 @@ export default function SOSScreen() {
 
   const handleResolveSafety = async () => {
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+      const apiUrl = getApiUrl();
       const res = await fetch(`${apiUrl}/api/journey/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

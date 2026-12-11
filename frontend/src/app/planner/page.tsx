@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Compass, ShieldAlert, MapPin } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { getApiUrl } from "@/lib/api";
 
 interface FavouritePlace {
   label: string;
@@ -50,7 +51,7 @@ export default function Planner() {
     if (!currentUser) return;
     async function loadSettings() {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+        const apiUrl = getApiUrl();
         const uid = localStorage.getItem("firebase_uid");
         const res = await fetch(`${apiUrl}/api/user/settings?firebase_uid=${uid}`);
         if (res.ok) {
@@ -87,7 +88,7 @@ export default function Planner() {
     setLoadingStep(0);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+      const apiUrl = getApiUrl();
       const uid = localStorage.getItem("firebase_uid");
       const response = await fetch(`${apiUrl}/api/journey/analyze`, {
         method: "POST",

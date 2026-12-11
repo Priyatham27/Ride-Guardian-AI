@@ -8,6 +8,7 @@ import {
   getFirebaseAuth,
   createUserWithEmailAndPassword,
 } from "@/lib/firebase";
+import { getApiUrl } from "@/lib/api";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+  const apiUrl = getApiUrl();
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();

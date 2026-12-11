@@ -7,6 +7,7 @@ import {
   Sun, Moon, Bike, MapPin, Users, Phone, Mail
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { getApiUrl } from "@/lib/api";
 
 interface Contact {
   name: string;
@@ -100,7 +101,7 @@ export default function SettingsPage() {
     async function loadSettings() {
       if (!currentUser) return;
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+        const apiUrl = getApiUrl();
         const uid = localStorage.getItem("firebase_uid");
         const res = await fetch(`${apiUrl}/api/user/settings?firebase_uid=${uid}`);
         if (res.ok) {
@@ -166,7 +167,7 @@ export default function SettingsPage() {
     setSaveSuccess(false);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+      const apiUrl = getApiUrl();
       const uid = localStorage.getItem("firebase_uid");
 
       const res = await fetch(`${apiUrl}/api/user/settings`, {
