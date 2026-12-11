@@ -83,20 +83,33 @@ def find_fuel_station_gaps(route_path, tank_range_km: float, max_allowed_gap_km:
             except Exception as e:
                 print(f"Places API fuel error: {e}")
                 
-    # Fallback to seeded demo pumps if offline or demo route selected
+    # Fallback: for custom routes sample checkpoints along the route; for demo route use seeded stations
     if not stations:
-        for fs in SEEDED_FUEL_STATIONS:
-            is_night = (departure_hour + int(fs["km_mark"] / 60)) % 24 in [23, 0, 1, 2, 3, 4, 5]
-            status = "Open"
-            if fs.get("status") == "closed_night" and is_night:
-                status = "Closed (Night Hours)"
-                
-            stations.append({
-                "name": fs["name"],
-                "km_mark": fs["km_mark"],
-                "coords": fs["coords"],
-                "status": status
-            })
+        if not is_demo and len(route_path) >= 2:
+            last_km = -100
+            for idx, pt in enumerate(route_path):
+                lat, lon, label, km = pt
+                if idx == 0 or idx == len(route_path) - 1 or (km - last_km) >= 90:
+                    stations.append({
+                        "name": f"Highway Fuel Stop ({label})",
+                        "km_mark": km,
+                        "coords": [lat, lon],
+                        "status": "Open",
+                    })
+                    last_km = km
+        else:
+            for fs in SEEDED_FUEL_STATIONS:
+                is_night = (departure_hour + int(fs["km_mark"] / 60)) % 24 in [23, 0, 1, 2, 3, 4, 5]
+                status = "Open"
+                if fs.get("status") == "closed_night" and is_night:
+                    status = "Closed (Night Hours)"
+                    
+                stations.append({
+                    "name": fs["name"],
+                    "km_mark": fs["km_mark"],
+                    "coords": fs["coords"],
+                    "status": status
+                })
 
     # Sort stations by distance along route
     stations.sort(key=lambda x: x["km_mark"])
@@ -107,7 +120,7 @@ def find_fuel_station_gaps(route_path, tank_range_km: float, max_allowed_gap_km:
     
     # Add start of route
     prev_km = 0
-    prev_station_name = "Start (Hyderabad)"
+    prev_station_name = route_path[0][2] if len(route_path) > 0 else "Start"
     
     for s in active_stations:
         gap_dist = s["km_mark"] - prev_km
@@ -127,12 +140,13 @@ def find_fuel_station_gaps(route_path, tank_range_km: float, max_allowed_gap_km:
         
     # Check gap to destination
     dest_km = route_path[-1][3] if len(route_path) > 0 else 560
+    dest_name = route_path[-1][2] if len(route_path) > 0 else "Destination"
     final_gap = dest_km - prev_km
     if final_gap > max_allowed_gap_km:
         gaps.append({
             "start_station": prev_station_name,
             "start_km": prev_km,
-            "end_station": "Destination (Tirupati)",
+            "end_station": dest_name,
             "end_km": dest_km,
             "gap_distance_km": final_gap,
             "severity": "Warning",
