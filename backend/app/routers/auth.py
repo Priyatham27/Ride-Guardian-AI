@@ -10,9 +10,9 @@ router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
 class RegisterRequest(BaseModel):
     firebase_uid: str
-    full_name: str
     email: str
-    mobile_number: str
+    full_name: Optional[str] = ""
+    mobile_number: Optional[str] = ""
     password: Optional[str] = None  # stored in Firebase, not here
 
 
@@ -34,15 +34,26 @@ class ProfileRequest(BaseModel):
 @router.post("/register")
 def api_register(req: RegisterRequest):
     """Create a new user record (called right after Firebase auth)."""
+    full_name = (req.full_name or "").strip()
+    mobile_number = (req.mobile_number or "").strip()
+
     # Check if user already exists by firebase_uid
     existing = query_db(
         "SELECT id FROM users WHERE firebase_uid = ?", (req.firebase_uid,), one=True
     )
     if existing:
-        # Update name/email/phone in case they changed
+        updates = ["email = ?"]
+        params = [req.email]
+        if full_name:
+            updates.append("full_name = ?")
+            params.append(full_name)
+        if mobile_number:
+            updates.append("mobile_number = ?")
+            params.append(mobile_number)
+        params.append(req.firebase_uid)
         execute_db(
-            "UPDATE users SET full_name = ?, email = ?, mobile_number = ? WHERE firebase_uid = ?",
-            (req.full_name, req.email, req.mobile_number, req.firebase_uid),
+            f"UPDATE users SET {', '.join(updates)} WHERE firebase_uid = ?",
+            tuple(params),
         )
         return {"success": True, "user_id": existing["id"], "already_exists": True}
 
@@ -51,10 +62,18 @@ def api_register(req: RegisterRequest):
         "SELECT id, firebase_uid FROM users WHERE email = ?", (req.email,), one=True
     )
     if existing_email:
-        # Update the firebase_uid to the new one
+        updates = ["firebase_uid = ?"]
+        params = [req.firebase_uid]
+        if full_name:
+            updates.append("full_name = ?")
+            params.append(full_name)
+        if mobile_number:
+            updates.append("mobile_number = ?")
+            params.append(mobile_number)
+        params.append(existing_email["id"])
         execute_db(
-            "UPDATE users SET firebase_uid = ?, full_name = ?, mobile_number = ? WHERE id = ?",
-            (req.firebase_uid, req.full_name, req.mobile_number, existing_email["id"]),
+            f"UPDATE users SET {', '.join(updates)} WHERE id = ?",
+            tuple(params),
         )
         return {"success": True, "user_id": existing_email["id"], "already_exists": True}
 
@@ -62,7 +81,7 @@ def api_register(req: RegisterRequest):
     try:
         execute_db(
             "INSERT INTO users (id, firebase_uid, email, full_name, mobile_number, has_profile) VALUES (?, ?, ?, ?, ?, 0)",
-            (user_id, req.firebase_uid, req.email, req.full_name, req.mobile_number),
+            (user_id, req.firebase_uid, req.email, full_name, mobile_number),
         )
         return {"success": True, "user_id": user_id}
     except Exception as e:

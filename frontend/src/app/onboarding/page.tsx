@@ -4,9 +4,10 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Shield, User, Bike, MapPin, Users, Plus, Trash2,
-  ChevronRight, CheckCircle2, Save
+  ChevronRight, CheckCircle2, Save, Phone
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { updateProfile } from "@/lib/firebase";
 
 interface EmergencyContact {
   name: string;
@@ -38,7 +39,7 @@ type Section = "profile" | "bike" | "places" | "contacts";
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { currentUser } = useAuth();
+  const { currentUser, refreshProfile } = useAuth();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
   const [activeSection, setActiveSection] = useState<Section>("profile");
@@ -47,6 +48,10 @@ export default function OnboardingPage() {
   const [fullName, setFullName] = useState(() => {
     if (typeof window !== "undefined") return localStorage.getItem("onboard_name") || "";
     return "";
+  });
+  const [mobileNumber, setMobileNumber] = useState(() => {
+    if (typeof window !== "undefined") return localStorage.getItem("onboard_phone") || "+91";
+    return "+91";
   });
 
   // Bike details
@@ -82,6 +87,11 @@ export default function OnboardingPage() {
   const currentIdx = sectionOrder.indexOf(activeSection);
 
   function handleNextSection() {
+    setError("");
+    if (activeSection === "profile" && !fullName.trim()) {
+      setError("Please enter your full name.");
+      return;
+    }
     if (currentIdx < sectionOrder.length - 1) {
       setActiveSection(sectionOrder[currentIdx + 1]);
     }
@@ -115,6 +125,13 @@ export default function OnboardingPage() {
     e.preventDefault();
     setError("");
 
+    const trimmedName = fullName.trim();
+    if (!trimmedName) {
+      setActiveSection("profile");
+      setError("Please enter your full name in the Profile section.");
+      return;
+    }
+
     // Validate at least 1 contact
     const validContacts = contacts.filter(c => c.name && c.email);
     if (validContacts.length === 0) {
@@ -122,19 +139,36 @@ export default function OnboardingPage() {
       return;
     }
 
+    // Format mobile number if provided beyond country-code prefix
+    let formattedPhone = mobileNumber.trim();
+    const digitsOnly = formattedPhone.replace(/\D/g, "");
+    if (!digitsOnly || formattedPhone === "+91") {
+      formattedPhone = "";
+    } else if (!formattedPhone.startsWith("+")) {
+      formattedPhone = digitsOnly.length === 10 ? "+91" + digitsOnly : "+" + digitsOnly;
+    }
+
     setSaving(true);
     try {
-      const uid = typeof window !== "undefined" ? localStorage.getItem("firebase_uid") : null;
+      const uid = currentUser?.uid || (typeof window !== "undefined" ? localStorage.getItem("firebase_uid") : null);
       if (!uid) throw new Error("Not authenticated. Please login again.");
+
+      if (currentUser) {
+        try {
+          await updateProfile(currentUser, { displayName: trimmedName });
+        } catch {
+          // Non-fatal if Firebase display name update fails
+        }
+      }
 
       const res = await fetch(`${apiUrl}/api/auth/profile`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           firebase_uid: uid,
-          full_name: fullName,
+          full_name: trimmedName,
           email: currentUser?.email || null,
-          mobile_number: typeof window !== "undefined" ? localStorage.getItem("onboard_phone") : null,
+          mobile_number: formattedPhone || null,
           bike_name: bikeName,
           bike_type: bikeType,
           petrol_type: petrolType,
@@ -151,7 +185,10 @@ export default function OnboardingPage() {
         throw new Error(errData.detail || "Failed to save profile");
       }
 
-      router.push("/");
+      localStorage.removeItem("onboard_name");
+      localStorage.removeItem("onboard_phone");
+      await refreshProfile();
+      router.replace("/");
     } catch (err: any) {
       setError(err.message || "Could not save profile. Try again.");
     } finally {
@@ -226,6 +263,22 @@ export default function OnboardingPage() {
                 placeholder="e.g. Priyatham Kumar"
                 className="w-full bg-guardian-bg border border-guardian-border focus:border-guardian-accent rounded-xl px-4 py-3 text-sm text-guardian-text placeholder:text-guardian-muted/50 focus:outline-none transition"
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="onboard-phone" className="block text-[11px] font-bold text-guardian-muted uppercase tracking-wider">Mobile Number</label>
+              <div className="relative">
+                <Phone size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-guardian-muted" />
+                <input
+                  id="onboard-phone"
+                  type="tel"
+                  value={mobileNumber}
+                  onChange={(e) => setMobileNumber(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full bg-guardian-bg border border-guardian-border focus:border-guardian-accent rounded-xl pl-9 pr-4 py-3 text-sm text-guardian-text placeholder:text-guardian-muted/50 focus:outline-none transition"
+                />
+              </div>
+              <p className="text-[10px] text-guardian-muted">Used for SOS emergency identification</p>
             </div>
           </div>
         )}

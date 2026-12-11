@@ -72,7 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (currentUser) {
       if (!userProfile || !userProfile.has_profile) {
-        if (pathname !== "/onboarding" && !PUBLIC_ROUTES.includes(pathname)) {
+        if (pathname !== "/onboarding") {
           router.replace("/onboarding");
         }
       } else {

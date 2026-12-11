@@ -2,17 +2,16 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Shield, Mail, Lock, Phone, User, ArrowRight, Eye, EyeOff, CheckCircle2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Shield, Mail, Lock, ArrowRight, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import {
   getFirebaseAuth,
   createUserWithEmailAndPassword,
-  updateProfile,
 } from "@/lib/firebase";
 
 export default function RegisterPage() {
-  const [fullName, setFullName] = useState("");
+  const router = useRouter();
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("+91");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -26,8 +25,9 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
 
-    if (!fullName.trim()) {
-      setError("Please enter your full name.");
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError("Please enter your email address.");
       return;
     }
     if (password !== confirmPassword) {
@@ -39,36 +39,23 @@ export default function RegisterPage() {
       return;
     }
 
-    // Format phone number
-    let formattedPhone = phone.trim();
-    const digitsOnly = formattedPhone.replace(/\D/g, "");
-    if (!formattedPhone.startsWith("+")) {
-      formattedPhone = digitsOnly.length === 10 ? "+91" + digitsOnly : "+" + digitsOnly;
-    }
-
     setLoading(true);
     try {
       // 1. Create Firebase email/password account
       const auth = getFirebaseAuth();
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
       const user = userCredential.user;
 
-      // 2. Update display name in Firebase
-      await updateProfile(user, { displayName: fullName });
+      localStorage.removeItem("onboard_name");
+      localStorage.removeItem("onboard_phone");
 
-      // Save registration details to localStorage for onboarding fallback/recovery
-      localStorage.setItem("onboard_name", fullName);
-      localStorage.setItem("onboard_phone", formattedPhone);
-
-      // 3. Save user to backend DB
+      // 2. Save user to backend DB
       const res = await fetch(`${apiUrl}/api/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           firebase_uid: user.uid,
-          full_name: fullName,
-          email: email,
-          mobile_number: formattedPhone,
+          email: trimmedEmail,
         }),
       });
 
@@ -78,7 +65,7 @@ export default function RegisterPage() {
       }
 
       setSuccess(true);
-      // AuthContext will detect auth state change and redirect to /onboarding
+      router.replace("/onboarding");
     } catch (err: any) {
       console.error(err);
       let msg = "Registration failed. Please try again.";
@@ -127,8 +114,8 @@ export default function RegisterPage() {
           ) : (
             <>
               <div className="mb-5">
-                <h2 className="text-base font-bold text-guardian-text">Your details</h2>
-                <p className="text-xs text-guardian-muted mt-0.5">Create your RideGuardian account</p>
+                <h2 className="text-base font-bold text-guardian-text">Sign up</h2>
+                <p className="text-xs text-guardian-muted mt-0.5">Create your RideGuardian account with email and password</p>
               </div>
 
               {/* Error Banner */}
@@ -139,23 +126,6 @@ export default function RegisterPage() {
               )}
 
               <form onSubmit={handleRegister} className="space-y-4">
-                {/* Full Name */}
-                <div className="space-y-1.5">
-                  <label htmlFor="reg-name" className="block text-[11px] font-bold text-guardian-muted uppercase tracking-wider">Full Name</label>
-                  <div className="relative">
-                    <User size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-guardian-muted" />
-                    <input
-                      id="reg-name"
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      required
-                      placeholder="Your full name"
-                      className="w-full bg-guardian-bg border border-guardian-border focus:border-guardian-accent rounded-xl pl-9 pr-4 py-3 text-sm text-guardian-text placeholder:text-guardian-muted/50 focus:outline-none transition"
-                    />
-                  </div>
-                </div>
-
                 {/* Email */}
                 <div className="space-y-1.5">
                   <label htmlFor="reg-email" className="block text-[11px] font-bold text-guardian-muted uppercase tracking-wider">Email</label>
@@ -171,23 +141,6 @@ export default function RegisterPage() {
                       className="w-full bg-guardian-bg border border-guardian-border focus:border-guardian-accent rounded-xl pl-9 pr-4 py-3 text-sm text-guardian-text placeholder:text-guardian-muted/50 focus:outline-none transition"
                     />
                   </div>
-                </div>
-
-                {/* Mobile */}
-                <div className="space-y-1.5">
-                  <label htmlFor="reg-phone" className="block text-[11px] font-bold text-guardian-muted uppercase tracking-wider">Mobile Number</label>
-                  <div className="relative">
-                    <Phone size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-guardian-muted" />
-                    <input
-                      id="reg-phone"
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="w-full bg-guardian-bg border border-guardian-border focus:border-guardian-accent rounded-xl pl-9 pr-4 py-3 text-sm text-guardian-text placeholder:text-guardian-muted/50 focus:outline-none transition"
-                    />
-                  </div>
-                  <p className="text-[10px] text-guardian-muted">Used for SOS emergency contacts</p>
                 </div>
 
                 {/* Password */}

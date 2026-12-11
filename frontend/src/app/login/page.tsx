@@ -20,7 +20,7 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
+      await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
       // AuthContext will detect the auth state change and redirect
     } catch (err: any) {
       let msg = "Login failed. Please try again.";
